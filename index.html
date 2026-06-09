@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>xIQ Token Governor</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0D1B2A;--navy2:#152232;--navy3:#1C2E42;--navy4:#243548;
+  --red:#E8001C;--red-dim:rgba(232,0,28,0.12);--red-soft:#FF6B7A;
+  --text1:#F0F4F8;--text2:#94A3B8;--text3:#64748B;
+  --green:#10B981;--green-dim:rgba(16,185,129,0.12);
+  --amber:#F59E0B;--amber-dim:rgba(245,158,11,0.12);
+  --blue:#3B82F6;--blue-dim:rgba(59,130,246,0.12);
+  --purple:#7C3AED;--purple-dim:rgba(124,58,237,0.12);
+  --border:#1C2E42;
+}
+body{background:var(--navy);color:var(--text1);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;display:flex;height:100vh;overflow:hidden}
+
+/* ── Sidebar ── */
+.sidebar{width:200px;background:var(--navy2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0;flex-shrink:0}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:16px 14px 14px;border-bottom:1px solid var(--border)}
+.sb-logo{width:30px;height:30px;background:var(--red);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;letter-spacing:-0.5px}
+.sb-name{font-size:13px;font-weight:600;color:var(--text1);line-height:1.2}
+.sb-sub{font-size:10px;color:var(--text3)}
+.sb-section{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;font-weight:500;padding:14px 14px 6px}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;color:var(--text2);border:none;background:transparent;width:100%;text-align:left;border-radius:0;transition:all .12s;position:relative}
+.nav:hover{background:var(--navy3);color:var(--text1)}
+.nav.on{background:var(--red-dim);color:var(--red)}
+.nav.on::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red);border-radius:0 2px 2px 0}
+.nav-icon{width:18px;height:18px;flex-shrink:0;opacity:0.8}
+.nav.on .nav-icon{opacity:1}
+.nav-label{font-size:12.5px;font-weight:400}
+.nav.on .nav-label{font-weight:500}
+.nav-badge{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:20px;background:var(--red-dim);color:var(--red-soft);font-weight:500}
+.nav-badge-g{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:20px;background:var(--green-dim);color:var(--green);font-weight:500}
+.sb-spacer{flex:1}
+.sb-user{display:flex;align-items:center;gap:9px;padding:12px 14px;border-top:1px solid var(--border)}
+.sb-avatar{width:28px;height:28px;border-radius:50%;background:var(--navy4);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--text2);flex-shrink:0}
+.sb-uname{font-size:12px;color:var(--text2)}
+.sb-role{font-size:10px;color:var(--text3)}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:48px;background:var(--navy2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:10px;flex-shrink:0}
+.tb-title{font-size:14px;font-weight:500;flex:1}
+.pill{font-size:10px;padding:3px 10px;border-radius:20px;font-weight:500;white-space:nowrap}
+.pill-g{background:var(--green-dim);color:#34D399;border:1px solid rgba(16,185,129,.2)}
+.pill-a{background:var(--amber-dim);color:#FCD34D;border:1px solid rgba(245,158,11,.2)}
+.pill-r{background:var(--red-dim);color:var(--red-soft);border:1px solid rgba(232,0,28,.2)}
+.tb-date{font-size:11px;color:var(--text3);padding:3px 8px;background:var(--navy3);border-radius:5px}
+.tb-icon{width:30px;height:30px;border-radius:7px;background:var(--navy3);display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+/* ── Pages ── */
+.page{display:none;flex:1;overflow-y:auto;padding:16px;flex-direction:column;gap:10px}
+.page.on{display:flex}
+.page-hd{margin-bottom:2px}
+.page-title{font-size:16px;font-weight:600;color:var(--text1)}
+.page-sub{font-size:12px;color:var(--text3);margin-top:2px}
+
+/* ── KPI cards ── */
+.krow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kcard{background:var(--navy2);border:1px solid var(--border);border-radius:10px;padding:13px 15px;position:relative;overflow:hidden}
+.kcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kcard.red::before{background:var(--red)}
+.kcard.amber::before{background:var(--amber)}
+.kcard.blue::before{background:var(--blue)}
+.kcard.purple::before{background:var(--purple)}
+.kcard.green::before{background:var(--green)}
+.klbl{font-size:10px;color:var(--text3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;font-weight:500}
+.kval{font-size:22px;font-weight:600;line-height:1.1}
+.ksub{font-size:11px;margin-top:4px}
+
+/* ── Cards ── */
+.r2{display:grid;grid-template-columns:1.6fr 1fr;gap:8px}
+.r3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:var(--navy2);border:1px solid var(--border);border-radius:10px;padding:14px}
+.card-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sec{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;font-weight:500}
+
+/* ── Bar chart ── */
+.tbtn-g{display:flex;gap:2px}
+.tbtn{font-size:10px;padding:3px 9px;border-radius:5px;cursor:pointer;border:none;background:transparent;color:var(--text3)}
+.tbtn.on{background:var(--red-dim);color:var(--red)}
+.bars{display:flex;align-items:flex-end;gap:2px;height:96px}
+.bar-col{flex:1;border-radius:2px 2px 0 0;min-width:2px}
+.xlbl{display:flex;justify-content:space-between;margin-top:4px}
+.xlbl span{font-size:9px;color:var(--text3)}
+
+/* ── Misc ── */
+.bar-bg{height:5px;background:var(--navy4);border-radius:3px;overflow:hidden;margin:2px 0}
+.bar-fill{height:5px;border-radius:3px}
+.row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border:none}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.prow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.prow:last-child{border:none}
+.ppill{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:500;min-width:62px;text-align:center}
+.warn{background:var(--red-dim);border:1px solid rgba(232,0,28,.25);border-radius:7px;padding:8px 12px;font-size:11px;color:var(--red-soft);margin-top:10px}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:10px;color:var(--text3);text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.04em;font-weight:500}
+.tbl td{padding:7px 10px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text2)}
+.tbl tr:last-child td{border:none}
+.tbl tr:hover td{background:var(--navy3);color:var(--text1)}
+.tbl td:first-child{color:var(--text1);font-weight:500}
+.tag{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:500}
+.agent-stats{display:flex;gap:8px;margin-bottom:10px}
+.astat{flex:1;background:var(--navy3);border-radius:8px;padding:10px;text-align:center}
+.astat .v{font-size:20px;font-weight:600;line-height:1}
+.astat .l{font-size:10px;color:var(--text3);margin-top:3px}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt-card{background:var(--navy3);border-radius:9px;padding:14px;border:1px solid var(--border)}
+.opt-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.opt-badge{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.opt-title{font-size:12px;font-weight:500;color:var(--text1)}
+.opt-stat{font-size:20px;font-weight:600;margin:4px 0 6px}
+.opt-desc{font-size:11px;color:var(--text2);line-height:1.5}
+.saving-row{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:var(--green-dim);border-radius:7px;border:1px solid rgba(16,185,129,.15)}
+.saving-total{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:var(--navy3);border-radius:8px;border:1px solid var(--green);margin-top:4px}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logo">xIQ</div>
+    <div>
+      <div class="sb-name">Token Governor</div>
+      <div class="sb-sub">AI Spend Intelligence</div>
+    </div>
+  </div>
+
+  <div class="sb-section">Main</div>
+
+  <button class="nav on" id="n-dash" onclick="nav('dash')">
+    <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg>
+    <span class="nav-label">Dashboard</span>
+  </button>
+
+  <button class="nav" id="n-wallet" onclick="nav('wallet')">
+    <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="16" height="12" rx="2"/><path d="M2 9h16"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/></svg>
+    <span class="nav-label">Token Wallet</span>
+  </button>
+
+  <button class="nav" id="n-agents" onclick="nav('agents')">
+    <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="6" r="3"/><path d="M4 17c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="16" cy="6" r="2" stroke-width="1.3"/><path d="M17.5 11.5c1 .5 1.5 1.3 1.5 2.5"/></svg>
+    <span class="nav-label">Agent Governance</span>
+    <span class="nav-badge">3</span>
+  </button>
+
+  <button class="nav" id="n-alerts" onclick="nav('alerts')">
+    <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8a5 5 0 0 1 10 0c0 3.5 1.5 4.5 1.5 4.5h-13S5 11.5 5 8z"/><path d="M8.5 17.5a1.5 1.5 0 0 0 3 0"/></svg>
+    <span class="nav-label">Alerts</span>
+    <span class="nav-badge">1</span>
+  </button>
+
+  <div class="sb-section">Insights</div>
+
+  <button class="nav" id="n-optimize" onclick="nav('optimize')">
+    <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2L4 11h6l-1 7 7-10h-6l1-6z"/></svg>
+    <span class="nav-label">Optimisation</span>
+    <span class="nav-badge-g">$8.4k</span>
+  </button>
+
+  <button class="nav" id="n-reports" onclick="nav('dash')">
+    <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M7 10h6M7 7h6M7 13h3"/></svg>
+    <span class="nav-label">Reports</span>
+  </button>
+
+  <div class="sb-spacer"></div>
+
+  <button class="nav" onclick="">
+    <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="3"/><path d="M10 2v2m0 12v2M2 10h2m12 0h2M4.9 4.9l1.4 1.4m7.4 7.4 1.4 1.4M4.9 15.1l1.4-1.4m7.4-7.4 1.4-1.4"/></svg>
+    <span class="nav-label">Settings</span>
+  </button>
+
+  <div class="sb-user">
+    <div class="sb-avatar">AB</div>
+    <div>
+      <div class="sb-uname">Arun Bhardwaj</div>
+      <div class="sb-role">Admin · Lenovo SSG</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <span class="tb-title" id="page-title">Dashboard</span>
+    <span class="tb-date">June 2026</span>
+    <span class="pill pill-g">● NORMAL</span>
+    <span style="font-size:11px;color:var(--text3)">98.5% of budget</span>
+    <span class="pill pill-a">1 alert</span>
+    <div class="tb-icon">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#64748B" stroke-width="1.6"><circle cx="10" cy="10" r="3"/><path d="M10 2v2m0 12v2M2 10h2m12 0h2"/></svg>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page on" id="page-dash">
+    <div class="krow">
+      <div class="kcard red">
+        <div class="klbl">MTD Spend</div>
+        <div class="kval">$29,550</div>
+        <div class="ksub" style="color:#34D399">↑ 12% vs last month</div>
+      </div>
+      <div class="kcard amber">
+        <div class="klbl">Monthly Budget</div>
+        <div class="kval">$30,000</div>
+        <div class="ksub" style="color:var(--text3)">$450 remaining</div>
+      </div>
+      <div class="kcard blue">
+        <div class="klbl">Total Tokens</div>
+        <div class="kval">259M</div>
+        <div class="ksub" style="color:var(--text3)">6 providers active</div>
+      </div>
+      <div class="kcard purple">
+        <div class="klbl">Active Agents</div>
+        <div class="kval">47</div>
+        <div class="ksub" style="color:var(--red-soft)">3 flagged for review</div>
+      </div>
+    </div>
+    <div class="r2">
+      <div class="card">
+        <div class="card-hd">
+          <span class="sec">Daily spend — last 30 days</span>
+          <div class="tbtn-g">
+            <button class="tbtn on" id="btn-cost" onclick="toggleChart('cost')">Cost</button>
+            <button class="tbtn" id="btn-tok" onclick="toggleChart('tok')">Tokens</button>
+          </div>
+        </div>
+        <div class="bars" id="barchart"></div>
+        <div class="xlbl"><span>May 9</span><span>May 14</span><span>May 19</span><span>May 24</span><span>May 29</span><span>Jun 3</span><span>Jun 8</span></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="sec">Spend by provider</span></div>
+        <div class="row"><div class="dot" style="background:var(--red)"></div><span style="flex:1;color:var(--text2)">OpenAI</span><span style="color:var(--text3);font-size:11px;margin-right:8px">60%</span><span style="font-weight:500;color:var(--text1)">$18,200</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:100%;background:var(--red)"></div></div>
+        <div class="row"><div class="dot" style="background:var(--purple)"></div><span style="flex:1;color:var(--text2)">Anthropic</span><span style="color:var(--text3);font-size:11px;margin-right:8px">24%</span><span style="font-weight:500;color:var(--text1)">$7,400</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:41%;background:var(--purple)"></div></div>
+        <div class="row"><div class="dot" style="background:var(--blue)"></div><span style="flex:1;color:var(--text2)">Google</span><span style="color:var(--text3);font-size:11px;margin-right:8px">13%</span><span style="font-weight:500;color:var(--text1)">$3,950</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:22%;background:var(--blue)"></div></div>
+        <div class="row"><div class="dot" style="background:var(--green)"></div><span style="flex:1;color:var(--text2)">Mistral</span><span style="color:var(--text3);font-size:11px;margin-right:8px">1%</span><span style="font-weight:500;color:var(--text1)">$320</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:2%;background:var(--green)"></div></div>
+        <div class="row"><div class="dot" style="background:var(--amber)"></div><span style="flex:1;color:var(--text2)">Self-hosted</span><span style="color:var(--text3);font-size:11px;margin-right:8px">2%</span><span style="font-weight:500;color:var(--text1)">$600</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:3%;background:var(--amber)"></div></div>
+      </div>
+    </div>
+    <div class="r3">
+      <div class="card">
+        <div class="sec" style="margin-bottom:10px">Top models by cost</div>
+        <div class="row"><div class="dot" style="background:var(--red)"></div><span style="flex:1;color:var(--text2)">gpt-4o (OpenAI)</span><span style="color:var(--text3);font-size:11px;margin-right:8px">89.2M tok</span><span style="font-weight:500;color:var(--text1)">$18,200</span></div>
+        <div class="row"><div class="dot" style="background:var(--purple)"></div><span style="flex:1;color:var(--text2)">claude-opus-4</span><span style="color:var(--text3);font-size:11px;margin-right:8px">40.5M tok</span><span style="font-weight:500;color:var(--text1)">$7,400</span></div>
+        <div class="row"><div class="dot" style="background:var(--blue)"></div><span style="flex:1;color:var(--text2)">gemini-1.5-pro</span><span style="color:var(--text3);font-size:11px;margin-right:8px">35.0M tok</span><span style="font-weight:500;color:var(--text1)">$3,950</span></div>
+        <div class="row"><div class="dot" style="background:var(--green)"></div><span style="flex:1;color:var(--text2)">gpt-4o-mini</span><span style="color:var(--text3);font-size:11px;margin-right:8px">48.3M tok</span><span style="font-weight:500;color:var(--text1)">$480</span></div>
+        <div class="row"><div class="dot" style="background:var(--amber)"></div><span style="flex:1;color:var(--text2)">mistral-large</span><span style="color:var(--text3);font-size:11px;margin-right:8px">20.0M tok</span><span style="font-weight:500;color:var(--text1)">$320</span></div>
+        <div class="row"><div class="dot" style="background:var(--text3)"></div><span style="flex:1;color:var(--text2)">llama-3.3-70b</span><span style="color:var(--text3);font-size:11px;margin-right:8px">26.0M tok</span><span style="font-weight:500;color:var(--text1)">$120</span></div>
+      </div>
+      <div class="card">
+        <div class="sec" style="margin-bottom:10px">Budget guardrails by team</div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:2px"><span style="color:var(--text2)">Engineering</span><span style="color:var(--amber);font-size:11px">87% · $8,700</span></div><div class="bar-bg"><div class="bar-fill" style="width:87%;background:var(--amber)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:2px"><span style="color:var(--text2)">Product</span><span style="color:var(--red-soft);font-size:11px">98% · $5,880</span></div><div class="bar-bg"><div class="bar-fill" style="width:98%;background:var(--red)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:2px"><span style="color:var(--text2)">Customer Success</span><span style="color:var(--green);font-size:11px">62% · $3,100</span></div><div class="bar-bg"><div class="bar-fill" style="width:62%;background:var(--green)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:2px"><span style="color:var(--text2)">Data Science</span><span style="color:var(--amber);font-size:11px">76% · $3,040</span></div><div class="bar-bg"><div class="bar-fill" style="width:76%;background:var(--amber)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:2px"><span style="color:var(--text2)">HR Automation</span><span style="color:var(--red-soft);font-size:11px">⚠ LOCKED</span></div><div class="bar-bg"><div class="bar-fill" style="width:100%;background:var(--red)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:2px"><span style="color:var(--text2)">Finance</span><span style="color:var(--green);font-size:11px">41% · $2,050</span></div><div class="bar-bg"><div class="bar-fill" style="width:41%;background:var(--green)"></div></div></div>
+        </div>
+        <div class="warn">⚠ HR Automation exceeded $5,000 — kill-switch active. Slack notified.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WALLET -->
+  <div class="page" id="page-wallet">
+    <div class="krow">
+      <div class="kcard blue"><div class="klbl">Total Balance</div><div class="kval">259M</div><div class="ksub" style="color:var(--text3)">Tokens available</div></div>
+      <div class="kcard green"><div class="klbl">Allocated</div><div class="kval">200M</div><div class="ksub" style="color:var(--text3)">Across all teams</div></div>
+      <div class="kcard amber"><div class="klbl">Consumed MTD</div><div class="kval">189M</div><div class="ksub" style="color:var(--text3)">94.5% of allocated</div></div>
+      <div class="kcard red"><div class="klbl">Chargeback Pool</div><div class="kval">$29,550</div><div class="ksub" style="color:var(--text3)">Ready to allocate</div></div>
+    </div>
+    <div class="card">
+      <div class="sec" style="margin-bottom:12px">Provider token wallet — balances vs quota</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="prow"><span class="ppill" style="background:var(--red-dim);color:var(--red-soft)">OpenAI</span><div style="flex:1;padding:0 12px"><div class="bar-bg" style="height:8px;border-radius:4px"><div class="bar-fill" style="width:73%;background:var(--red);height:8px"></div></div></div><span style="color:var(--text2);min-width:100px;text-align:right;font-size:11px">58.5M / 80M</span><span style="color:var(--text3);min-width:36px;text-align:right;font-size:11px">73%</span></div>
+        <div class="prow"><span class="ppill" style="background:var(--purple-dim);color:#C4B5FD">Anthropic</span><div style="flex:1;padding:0 12px"><div class="bar-bg" style="height:8px;border-radius:4px"><div class="bar-fill" style="width:51%;background:var(--purple);height:8px"></div></div></div><span style="color:var(--text2);min-width:100px;text-align:right;font-size:11px">40.5M / 80M</span><span style="color:var(--text3);min-width:36px;text-align:right;font-size:11px">51%</span></div>
+        <div class="prow"><span class="ppill" style="background:var(--blue-dim);color:#93C5FD">Google</span><div style="flex:1;padding:0 12px"><div class="bar-bg" style="height:8px;border-radius:4px"><div class="bar-fill" style="width:44%;background:var(--blue);height:8px"></div></div></div><span style="color:var(--text2);min-width:100px;text-align:right;font-size:11px">35.0M / 80M</span><span style="color:var(--text3);min-width:36px;text-align:right;font-size:11px">44%</span></div>
+        <div class="prow"><span class="ppill" style="background:var(--green-dim);color:#6EE7B7">Mistral</span><div style="flex:1;padding:0 12px"><div class="bar-bg" style="height:8px;border-radius:4px"><div class="bar-fill" style="width:25%;background:var(--green);height:8px"></div></div></div><span style="color:var(--text2);min-width:100px;text-align:right;font-size:11px">20.0M / 80M</span><span style="color:var(--text3);min-width:36px;text-align:right;font-size:11px">25%</span></div>
+        <div class="prow"><span class="ppill" style="background:var(--amber-dim);color:#FCD34D">Self-hosted</span><div style="flex:1;padding:0 12px"><div class="bar-bg" style="height:8px;border-radius:4px"><div class="bar-fill" style="width:33%;background:var(--amber);height:8px"></div></div></div><span style="color:var(--text2);min-width:100px;text-align:right;font-size:11px">26.0M / 80M</span><span style="color:var(--text3);min-width:36px;text-align:right;font-size:11px">33%</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec" style="margin-bottom:10px">Ledger — recent transactions</div>
+      <table class="tbl">
+        <thead><tr><th>Date & Time</th><th>Team</th><th>Provider</th><th>Model</th><th>Tokens</th><th>Cost</th><th>Type</th></tr></thead>
+        <tbody>
+          <tr><td style="color:var(--text3);font-weight:400">Jun 8, 14:32</td><td>Engineering</td><td>OpenAI</td><td>gpt-4o</td><td>142,300</td><td style="color:var(--red-soft)">$284</td><td><span class="tag" style="background:var(--red-dim);color:var(--red-soft)">API</span></td></tr>
+          <tr><td style="color:var(--text3);font-weight:400">Jun 8, 13:15</td><td>Product</td><td>Anthropic</td><td>claude-opus-4</td><td>89,400</td><td style="color:var(--red-soft)">$178</td><td><span class="tag" style="background:var(--red-dim);color:var(--red-soft)">API</span></td></tr>
+          <tr><td style="color:var(--text3);font-weight:400">Jun 8, 12:01</td><td>HR Agent</td><td>OpenAI</td><td>gpt-4o</td><td>340,200</td><td style="color:var(--red-soft)">$680</td><td><span class="tag" style="background:var(--amber-dim);color:#FCD34D">Agent</span></td></tr>
+          <tr><td style="color:var(--text3);font-weight:400">Jun 8, 10:44</td><td>Data Science</td><td>Google</td><td>gemini-1.5-pro</td><td>210,000</td><td style="color:var(--red-soft)">$105</td><td><span class="tag" style="background:var(--red-dim);color:var(--red-soft)">API</span></td></tr>
+          <tr><td style="color:var(--text3);font-weight:400">Jun 8, 09:20</td><td>Engineering</td><td>Mistral</td><td>mistral-large</td><td>78,000</td><td style="color:var(--green)">$12</td><td><span class="tag" style="background:var(--green-dim);color:var(--green)">Cached</span></td></tr>
+          <tr><td style="color:var(--text3);font-weight:400">Jun 8, 08:55</td><td>Finance</td><td>Self-hosted</td><td>llama-3.3-70b</td><td>95,400</td><td style="color:var(--green)">$4</td><td><span class="tag" style="background:var(--blue-dim);color:#93C5FD">On-prem</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- AGENTS -->
+  <div class="page" id="page-agents">
+    <div class="agent-stats">
+      <div class="astat"><div class="v">47</div><div class="l">Total agents</div></div>
+      <div class="astat"><div class="v" style="color:var(--green)">38</div><div class="l">Active</div></div>
+      <div class="astat"><div class="v" style="color:var(--amber)">6</div><div class="l">Under review</div></div>
+      <div class="astat"><div class="v" style="color:var(--red-soft)">3</div><div class="l">Paused / locked</div></div>
+      <div class="astat"><div class="v">$29,550</div><div class="l">Total spend MTD</div></div>
+    </div>
+    <div class="card">
+      <div class="sec" style="margin-bottom:10px">Agent registry</div>
+      <table class="tbl">
+        <thead><tr><th>Agent name</th><th>Team</th><th>Provider</th><th>Tokens MTD</th><th>Cost MTD</th><th>Budget</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>hr-policy-assistant</td><td>HR Automation</td><td>OpenAI</td><td>12.4M</td><td style="color:var(--red-soft)">$5,240</td><td>$5,000</td><td><span class="tag" style="background:var(--red-dim);color:var(--red-soft)">⚠ LOCKED</span></td></tr>
+          <tr><td>code-review-bot</td><td>Engineering</td><td>Anthropic</td><td>8.2M</td><td style="color:var(--amber)">$3,800</td><td>$4,000</td><td><span class="tag" style="background:var(--amber-dim);color:#FCD34D">Warning</span></td></tr>
+          <tr><td>customer-support-v3</td><td>Customer Success</td><td>OpenAI</td><td>18.6M</td><td>$2,900</td><td>$5,000</td><td><span class="tag" style="background:var(--green-dim);color:var(--green)">Active</span></td></tr>
+          <tr><td>data-pipeline-summarizer</td><td>Data Science</td><td>Google</td><td>9.1M</td><td>$2,100</td><td>$3,000</td><td><span class="tag" style="background:var(--green-dim);color:var(--green)">Active</span></td></tr>
+          <tr><td>product-feedback-triage</td><td>Product</td><td>Anthropic</td><td>5.8M</td><td style="color:var(--amber)">$1,800</td><td>$2,000</td><td><span class="tag" style="background:var(--amber-dim);color:#FCD34D">Warning</span></td></tr>
+          <tr><td>finance-reconciliation-v2</td><td>Finance</td><td>Self-hosted</td><td>3.2M</td><td style="color:var(--green)">$240</td><td>$2,000</td><td><span class="tag" style="background:var(--blue-dim);color:#93C5FD">Review</span></td></tr>
+          <tr><td>sales-outreach-drafter</td><td>Sales</td><td>OpenAI</td><td>6.4M</td><td>$1,400</td><td>$3,000</td><td><span class="tag" style="background:var(--green-dim);color:var(--green)">Active</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="page" id="page-alerts">
+    <div class="krow">
+      <div class="kcard red"><div class="klbl">Critical</div><div class="kval">1</div><div class="ksub" style="color:var(--red-soft)">Kill-switch fired</div></div>
+      <div class="kcard amber"><div class="klbl">Warnings</div><div class="kval">4</div><div class="ksub" style="color:var(--text3)">Threshold breached</div></div>
+      <div class="kcard blue"><div class="klbl">Info</div><div class="kval">8</div><div class="ksub" style="color:var(--text3)">Governance events</div></div>
+      <div class="kcard green"><div class="klbl">Resolved</div><div class="kval">23</div><div class="ksub" style="color:var(--green)">This month</div></div>
+    </div>
+    <div class="card">
+      <div class="sec" style="margin-bottom:10px">Alert feed</div>
+      <table class="tbl">
+        <thead><tr><th>Severity</th><th>Event</th><th>Agent / Team</th><th>Value</th><th>Time</th><th>Action taken</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag" style="background:var(--red-dim);color:var(--red-soft)">Critical</span></td><td>Budget exceeded</td><td>HR Automation</td><td style="color:var(--red-soft)">$5,240 / $5,000</td><td style="color:var(--text3);font-weight:400">2 min ago</td><td>Kill-switch · Slack</td></tr>
+          <tr><td><span class="tag" style="background:var(--amber-dim);color:#FCD34D">Warning</span></td><td>Budget at 98%</td><td>Product team</td><td style="color:var(--amber)">$5,880 / $6,000</td><td style="color:var(--text3);font-weight:400">18 min ago</td><td>Slack alert</td></tr>
+          <tr><td><span class="tag" style="background:var(--amber-dim);color:#FCD34D">Warning</span></td><td>Token spike +340%</td><td>Engineering / gpt-4o</td><td style="color:var(--amber)">340% above baseline</td><td style="color:var(--text3);font-weight:400">1 hr ago</td><td>Review flagged</td></tr>
+          <tr><td><span class="tag" style="background:var(--blue-dim);color:#93C5FD">Info</span></td><td>New agent registered</td><td>Finance</td><td>finance-reconciliation-v2</td><td style="color:var(--text3);font-weight:400">6 hr ago</td><td>Pending approval</td></tr>
+          <tr><td><span class="tag" style="background:var(--green-dim);color:var(--green)">Resolved</span></td><td>Cache hit improved</td><td>All teams</td><td style="color:var(--green)">42% hit rate</td><td style="color:var(--text3);font-weight:400">3 hr ago</td><td>Auto-optimised</td></tr>
+          <tr><td><span class="tag" style="background:var(--amber-dim);color:#FCD34D">Warning</span></td><td>Budget at 87%</td><td>Engineering team</td><td style="color:var(--amber)">$8,700 / $10,000</td><td style="color:var(--text3);font-weight:400">4 hr ago</td><td>Slack alert</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- OPTIMISATION -->
+  <div class="page" id="page-optimize">
+    <div class="opt-grid">
+      <div class="opt-card">
+        <div class="opt-hd"><div class="opt-badge" style="background:var(--red-dim)">⇄</div><span class="opt-title">Model routing</span></div>
+        <div class="opt-stat" style="color:var(--red-soft)">$4,200 saved</div>
+        <div class="opt-desc">8,420 simple queries routed to gpt-4o-mini and claude-haiku instead of frontier models. Driven by real-time complexity score. Up to 10x cost difference between tiers.</div>
+      </div>
+      <div class="opt-card">
+        <div class="opt-hd"><div class="opt-badge" style="background:var(--purple-dim)">◫</div><span class="opt-title">Semantic caching</span></div>
+        <div class="opt-stat" style="color:#C4B5FD">$1,240 saved</div>
+        <div class="opt-desc">42% cache hit rate across all providers. 24,800 repeat queries served from Portkey edge cache — zero tokens consumed. This month's record high.</div>
+      </div>
+      <div class="opt-card">
+        <div class="opt-hd"><div class="opt-badge" style="background:var(--blue-dim)">⇥</div><span class="opt-title">Prompt compression</span></div>
+        <div class="opt-stat" style="color:#93C5FD">$890 saved</div>
+        <div class="opt-desc">LLMLingua compression on 12 agent workflows. Average 38% input token reduction. Peak: HR policy assistant at 71% reduction per request.</div>
+      </div>
+      <div class="opt-card">
+        <div class="opt-hd"><div class="opt-badge" style="background:var(--amber-dim)">⊘</div><span class="opt-title">Budget kill-switches</span></div>
+        <div class="opt-stat" style="color:#FCD34D">$2,100 prevented</div>
+        <div class="opt-desc">HR Automation agent auto-paused after exceeding $5,000 limit. 3 pre-emptive Slack alerts sent before breach. Zero manual intervention required.</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:2px">
+      <div class="sec" style="margin-bottom:10px">Monthly savings summary</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="saving-row"><span style="color:var(--text2)">Model routing</span><span style="font-weight:600;color:var(--green)">$4,200</span></div>
+        <div class="saving-row"><span style="color:var(--text2)">Semantic caching</span><span style="font-weight:600;color:var(--green)">$1,240</span></div>
+        <div class="saving-row"><span style="color:var(--text2)">Prompt compression</span><span style="font-weight:600;color:var(--green)">$890</span></div>
+        <div class="saving-row"><span style="color:var(--text2)">Kill-switch prevented overspend</span><span style="font-weight:600;color:var(--green)">$2,100</span></div>
+        <div class="saving-total">
+          <span style="font-weight:500;font-size:13px">Total savings this month</span>
+          <span style="font-size:20px;font-weight:600;color:var(--green)">$8,430</span>
+        </div>
+        <div style="font-size:11px;color:var(--text3);text-align:center;padding-top:2px">28.5% of gross LLM spend — reinvested into next quarter's AI capacity</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const pages=['dash','wallet','agents','alerts','optimize'];
+const titles={dash:'Dashboard',wallet:'Token Wallet',agents:'Agent Governance',alerts:'Alerts',optimize:'Optimisation'};
+
+function nav(id){
+  pages.forEach(p=>{
+    document.getElementById('page-'+p).classList.toggle('on',p===id);
+    document.getElementById('n-'+p).classList.toggle('on',p===id);
+  });
+  document.getElementById('page-title').textContent=titles[id];
+}
+
+const cost=[620,580,710,930,880,760,420,840,910,1050,980,870,760,650,920,1100,1080,990,1200,1150,1020,880,760,1300,1250,1180,1100,1050,980,1200];
+const toks=[4.2,3.9,4.8,6.3,5.9,5.1,2.8,5.6,6.1,7.0,6.6,5.8,5.1,4.4,6.2,7.4,7.2,6.6,8.0,7.7,6.8,5.9,5.1,8.7,8.4,7.9,7.4,7.0,6.6,8.1];
+let useCost=true;
+
+function renderBars(data){
+  const mx=Math.max(...data);
+  const el=document.getElementById('barchart');
+  el.innerHTML=data.map(v=>{
+    const h=Math.max(4,Math.round((v/mx)*92));
+    const r=v/mx;
+    const c=r>0.85?'#E8001C':r>0.65?'#F59E0B':'#3B82F6';
+    return `<div class="bar-col" style="height:${h}px;background:${c}"></div>`;
+  }).join('');
+}
+renderBars(cost);
+
+function toggleChart(type){
+  useCost=type==='cost';
+  renderBars(useCost?cost:toks);
+  document.getElementById('btn-cost').classList.toggle('on',useCost);
+  document.getElementById('btn-tok').classList.toggle('on',!useCost);
+}
+</script>
+</body>
+</html>
